@@ -1,0 +1,439 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PIX ARMY - Free Fire Admin Panel</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --panel-bg: #151c2c;
+            --accent-color: #ff4757;
+            --text-color: #f8fafc;
+            --danger-color: #e84118;
+            --success-color: #44bd32;
+            --input-bg: #1e2736;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+        }
+
+        #login-screen {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .login-card {
+            background: var(--panel-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+            width: 340px;
+            border: 1px solid #273549;
+        }
+
+        .login-card h2 { text-align: center; margin-bottom: 20px; color: var(--accent-color); }
+
+        input, textarea, select, button {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 6px;
+            border: 1px solid #273549;
+            background: var(--input-bg);
+            color: #fff;
+            box-sizing: border-box;
+        }
+
+        button {
+            background: var(--accent-color);
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:hover { opacity: 0.9; }
+
+        #admin-dashboard { display: none; }
+
+        .navbar {
+            background: var(--panel-bg);
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #273549;
+        }
+
+        .container {
+            display: flex;
+            min-height: calc(100vh - 65px);
+        }
+
+        .sidebar {
+            width: 260px;
+            background: var(--panel-bg);
+            padding: 20px 10px;
+            border-right: 1px solid #273549;
+        }
+
+        .sidebar button {
+            text-align: left;
+            background: transparent;
+            margin-bottom: 8px;
+            border: 1px solid transparent;
+        }
+
+        .sidebar button:hover { 
+            background: var(--input-bg);
+            border-color: var(--accent-color);
+        }
+
+        .main-content { flex-grow: 1; padding: 25px; }
+
+        .card {
+            background: var(--panel-bg);
+            padding: 22px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #273549;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .full-width { grid-column: span 2; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            border: 1px solid #273549;
+            padding: 12px;
+            text-align: left;
+        }
+
+        th { background: #0b0f19; }
+
+        .btn-danger { background: var(--danger-color); }
+        .btn-success { background: var(--success-color); }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-card">
+            <h2>🔥 PIX ARMY Admin</h2>
+            <input type="email" id="email" placeholder="Admin Email">
+            <input type="password" id="password" placeholder="Password">
+            <button onclick="handleLogin()">Login Admin</button>
+            <p id="login-error" style="color:var(--danger-color); font-size: 13px; display:none; margin-top: 10px;"></p>
+        </div>
+    </div>
+
+    <div id="admin-dashboard">
+        <div class="navbar">
+            <h2 style="margin:0;">🎮 Free Fire Control Panel</h2>
+            <div>
+                <span id="user-email-display" style="margin-right: 15px; font-size: 14px; opacity: 0.8;"></span>
+                <button onclick="handleLogout()" style="width: auto; padding: 8px 15px;">Logout</button>
+            </div>
+        </div>
+
+        <div class="container">
+            <div class="sidebar">
+                <button onclick="showTab('tab-tournaments')">🏆 Create Match</button>
+                <button onclick="showTab('tab-leaderboard')">🥇 Manage Leaderboard</button>
+                <button onclick="showTab('tab-payments')">💳 Payment Approvals</button>
+                <button onclick="showTab('tab-users')">👥 User Control & Block</button>
+                <button onclick="showTab('tab-settings')">⚙️ App Dynamic Control</button>
+            </div>
+
+            <div class="main-content">
+                
+                <div id="tab-tournaments" class="tab-content">
+                    <div class="card">
+                        <h3>🏆 Create Free Fire Tournament Match</h3>
+                        <div class="form-grid">
+                            <input type="text" id="t-title" placeholder="Match Title (e.g. Daily Bermuda Battle)">
+                            
+                            <select id="t-type">
+                                <option value="Solo">Mode: Solo</option>
+                                <option value="Duo">Mode: Duo</option>
+                                <option value="Squad">Mode: Squad</option>
+                            </select>
+
+                            <select id="t-map">
+                                <option value="Bermuda">Map: Bermuda</option>
+                                <option value="Purgatory">Map: Purgatory</option>
+                                <option value="Kalahari">Map: Kalahari</option>
+                                <option value="Alpine">Map: Alpine</option>
+                                <option value="CS Custom">Clash Squad (CS)</option>
+                            </select>
+
+                            <input type="datetime-local" id="t-datetime" title="Match Date & Time">
+                            <input type="number" id="t-entry" placeholder="Entry Fee (PKR/Coins)">
+                            <input type="number" id="t-prize" placeholder="Total Prize Pool">
+                            <input type="number" id="t-perkill" placeholder="Per Kill Bonus (Optional)">
+                            <input type="number" id="t-slots" placeholder="Total Player Slots (e.g. 48)">
+
+                            <input type="text" id="t-logo" placeholder="Tournament Banner / Logo URL" class="full-width">
+                            
+                            <input type="text" id="t-room-id" placeholder="Room ID (Send before match)">
+                            <input type="text" id="t-room-pass" placeholder="Room Password">
+
+                            <textarea id="t-rules" class="full-width" rows="3" placeholder="Match Rules & Instructions (e.g. No Hack, Emote kill allowed etc.)"></textarea>
+                        </div>
+                        <button class="btn-success" onclick="saveTournament()" style="margin-top: 15px;">Publish Match to App</button>
+                    </div>
+                </div>
+
+                <div id="tab-leaderboard" class="tab-content hidden">
+                    <div class="card">
+                        <h3>🥇 Add Player Score to Leaderboard</h3>
+                        <div class="form-grid">
+                            <input type="text" id="lb-username" placeholder="Player In-Game Name/ID">
+                            <input type="number" id="lb-kills" placeholder="Kills Count">
+                            <input type="number" id="lb-rank" placeholder="Placement Rank (#1 Booyah)">
+                            <input type="number" id="lb-points" placeholder="Total Points Earned">
+                        </div>
+                        <button class="btn-success" onclick="addLeaderboardEntry()" style="margin-top: 10px;">Update Leaderboard</button>
+                    </div>
+                </div>
+
+                <div id="tab-payments" class="tab-content hidden">
+                    <div class="card">
+                        <h3>💳 Pending Deposit Approvals</h3>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>User ID / Phone</th>
+                                    <th>Amount</th>
+                                    <th>Trx ID</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="payment-table">
+                                <tr>
+                                    <td colspan="4" style="text-align:center;">Loading payments from Firebase...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="tab-users" class="tab-content hidden">
+                    <div class="card">
+                        <h3>👥 Customer Support & Block Accounts</h3>
+                        <input type="text" id="search-user-id" placeholder="Enter User Unique ID / Email">
+                        <div style="display: flex; gap: 10px;">
+                            <button class="btn-danger" onclick="setBlockStatus(true)">Suspend / Block User</button>
+                            <button class="btn-success" onclick="setBlockStatus(false)">Unblock User</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-settings" class="tab-content hidden">
+                    <div class="card">
+                        <h3>⚙️ Dynamic App Branding (App controls via Firebase)</h3>
+                        <label>App Display Name:</label>
+                        <input type="text" id="app-name-input" placeholder="PIX ARMY">
+                        
+                        <label>App Main Logo Image URL:</label>
+                        <input type="text" id="app-logo-input" placeholder="https://example.com/logo.png">
+                        
+                        <label>Notice Board / Announcement Text:</label>
+                        <input type="text" id="app-notice-input" placeholder="Match starts at 8:00 PM! Be Ready!">
+                        
+                        <label>Customer Support WhatsApp/Telegram Link:</label>
+                        <input type="text" id="app-support-input" placeholder="https://wa.me/923000000000">
+
+                        <button class="btn-success" onclick="saveAppSettings()" style="margin-top: 10px;">Save Dynamic Changes</button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- YOUR CONNECTED FIREBASE CONFIGURATION ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyBtHWqoJ3G7EW2OcGPfGoV5ehkfhtLgJiE",
+            authDomain: "pix-arrmy.firebaseapp.com",
+            databaseURL: "https://pix-arrmy-default-rtdb.firebaseio.com",
+            projectId: "pix-arrmy",
+            storageBucket: "pix-arrmy.firebasestorage.app",
+            messagingSenderId: "72398229122",
+            appId: "1:72398229122:web:15c0d24c33d184fce16e9b",
+            measurementId: "G-GHHQ5H38BM"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const database = firebase.database();
+
+        // AUTHENTICATION WATCHER
+        auth.onAuthStateChanged((user) => {
+            if (user) {
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('admin-dashboard').style.display = 'block';
+                document.getElementById('user-email-display').innerText = user.email;
+                loadAppSettings();
+                loadPayments();
+            } else {
+                document.getElementById('login-screen').style.display = 'flex';
+                document.getElementById('admin-dashboard').style.display = 'none';
+            }
+        });
+
+        function handleLogin() {
+            const email = document.getElementById('email').value;
+            const pass = document.getElementById('password').value;
+            const errorElement = document.getElementById('login-error');
+
+            auth.signInWithEmailAndPassword(email, pass)
+                .catch((error) => {
+                    errorElement.style.display = 'block';
+                    errorElement.innerText = error.message;
+                });
+        }
+
+        function handleLogout() {
+            auth.signOut();
+        }
+
+        function showTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.add('hidden'));
+            document.getElementById(tabId).classList.remove('hidden');
+        }
+
+        // SAVE FREE FIRE MATCH DETAILS
+        function saveTournament() {
+            const title = document.getElementById('t-title').value;
+            if(!title) { alert("Match Title is required!"); return; }
+
+            const matchData = {
+                title: title,
+                type: document.getElementById('t-type').value,
+                map: document.getElementById('t-map').value,
+                datetime: document.getElementById('t-datetime').value,
+                entryFee: document.getElementById('t-entry').value,
+                prizePool: document.getElementById('t-prize').value,
+                perKill: document.getElementById('t-perkill').value,
+                totalSlots: document.getElementById('t-slots').value,
+                logo: document.getElementById('t-logo').value,
+                roomId: document.getElementById('t-room-id').value,
+                roomPass: document.getElementById('t-room-pass').value,
+                rules: document.getElementById('t-rules').value,
+                createdAt: Date.now()
+            };
+
+            database.ref('tournaments').push().set(matchData).then(() => {
+                alert("Match Created Successfully!");
+            });
+        }
+
+        // LEADERBOARD UPDATER
+        function addLeaderboardEntry() {
+            const player = document.getElementById('lb-username').value;
+            if(!player) return alert("Enter Player Name/ID");
+
+            database.ref('leaderboard').push().set({
+                player: player,
+                kills: document.getElementById('lb-kills').value,
+                rank: document.getElementById('lb-rank').value,
+                points: document.getElementById('lb-points').value,
+                updatedAt: Date.now()
+            }).then(() => alert("Leaderboard Updated!"));
+        }
+
+        // PAYMENTS MANAGEMENT
+        function loadPayments() {
+            database.ref('payments').on('value', (snapshot) => {
+                const tableBody = document.getElementById('payment-table');
+                tableBody.innerHTML = '';
+                const data = snapshot.val();
+                
+                if (!data) {
+                    tableBody.innerHTML = '<tr><td colspan="4" style="text-align:center;">No pending payment requests.</td></tr>';
+                    return;
+                }
+
+                Object.keys(data).forEach(key => {
+                    const item = data[key];
+                    tableBody.innerHTML += `
+                        <tr>
+                            <td>${item.userId || 'Unknown'}</td>
+                            <td>RS ${item.amount || '0'}</td>
+                            <td>${item.trxId || 'N/A'}</td>
+                            <td>
+                                <button class="btn-success" style="width:auto;" onclick="updatePayment('${key}', 'APPROVED')">Approve</button>
+                                <button class="btn-danger" style="width:auto;" onclick="updatePayment('${key}', 'REJECTED')">Reject</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            });
+        }
+
+        function updatePayment(key, status) {
+            database.ref('payments/' + key).update({ status: status })
+                .then(() => alert('Payment status updated to ' + status));
+        }
+
+        // USER SUSPENSION / BLOCK CONTROL
+        function setBlockStatus(isBlocked) {
+            const userId = document.getElementById('search-user-id').value;
+            if(!userId) return alert('Enter User ID to modify access!');
+
+            database.ref('users/' + userId).update({
+                isBlocked: isBlocked
+            }).then(() => alert(`User access status changed to: ${isBlocked ? 'BLOCKED' : 'ACTIVE'}`));
+        }
+
+        // CONTROL ALL APP BRANDING REALTIME
+        function saveAppSettings() {
+            database.ref('app_config').set({
+                appName: document.getElementById('app-name-input').value,
+                appLogo: document.getElementById('app-logo-input').value,
+                appNotice: document.getElementById('app-notice-input').value,
+                supportLink: document.getElementById('app-support-input').value
+            }).then(() => alert('App details updated live in Firebase!'));
+        }
+
+        function loadAppSettings() {
+            database.ref('app_config').once('value').then((snapshot) => {
+                const val = snapshot.val();
+                if(val) {
+                    if(val.appName) document.getElementById('app-name-input').value = val.appName;
+                    if(val.appLogo) document.getElementById('app-logo-input').value = val.appLogo;
+                    if(val.appNotice) document.getElementById('app-notice-input').value = val.appNotice;
+                    if(val.supportLink) document.getElementById('app-support-input').value = val.supportLink;
+                }
+            });
+        }
+    </script>
+</body>
+</html>

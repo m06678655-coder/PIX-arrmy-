@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PIX ARMY - Gaming Platform</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --panel-bg: #151c2c;
+            --accent-color: #ff4757;
+            --text-color: #f8fafc;
+            --success-color: #44bd32;
+            --card-bg: #1e2736;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            padding-bottom: 70px;
+        }
+
+        .hidden { display: none !important; }
+
+        /* AUTH SCREEN */
+        .auth-container {
+            max-width: 400px;
+            margin: 30px auto;
+            padding: 25px;
+            background: var(--panel-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+
+        .auth-header { text-align: center; color: var(--accent-color); }
+
+        input, select, button {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 8px;
+            border: 1px solid #273549;
+            background: var(--card-bg);
+            color: #fff;
+            box-sizing: border-box;
+        }
+
+        button {
+            background: var(--accent-color);
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* NAVBAR */
+        .header {
+            background: var(--panel-bg);
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #273549;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand-info { display: flex; align-items: center; gap: 10px; }
+        .brand-logo { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+
+        .wallet-badge {
+            background: var(--card-bg);
+            padding: 8px 15px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border: 1px solid #273549;
+        }
+
+        .btn-deposit {
+            background: var(--success-color);
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            width: auto;
+            margin: 0;
+        }
+
+        /* MAIN APP */
+        .main-container { padding: 15px; max-width: 600px; margin: 0 auto; }
+
+        .card {
+            background: var(--panel-bg);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #273549;
+        }
+
+        .match-card {
+            background: var(--panel-bg);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 15px;
+            border: 1px solid #273549;
+        }
+
+        .match-banner { width: 100%; height: 140px; object-fit: cover; }
+        .match-details { padding: 15px; }
+
+        .match-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            font-size: 13px;
+            margin: 10px 0;
+            background: var(--card-bg);
+            padding: 10px;
+            border-radius: 6px;
+        }
+
+        /* NAVIGATION BAR */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            background: var(--panel-bg);
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 0;
+            border-top: 1px solid #273549;
+        }
+
+        .nav-item {
+            color: #fff;
+            text-decoration: none;
+            font-size: 12px;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #273549; }
+    </style>
+</head>
+<body>
+
+    <div id="auth-screen">
+        <div class="auth-container">
+            <h2 class="auth-header" id="auth-title">PIX ARMY Login</h2>
+            
+            <div id="signup-fields" class="hidden">
+                <input type="text" id="reg-name" placeholder="Full Name">
+                <input type="text" id="reg-ign" placeholder="In-Game Name (IGN)">
+                <input type="text" id="reg-uid" placeholder="Free Fire UID">
+                <input type="text" id="reg-phone" placeholder="Phone Number">
+                <input type="text" id="reg-promo" placeholder="Promo Code (Optional)">
+            </div>
+
+            <input type="email" id="auth-email" placeholder="Email Address">
+            <input type="password" id="auth-pass" placeholder="Password">
+
+            <button onclick="handleAuth()" id="auth-btn">Login</button>
+
+            <p style="text-align: center; font-size: 13px; margin-top: 15px;">
+                <span id="auth-toggle-text">Account nahi hai?</span> 
+                <a href="#" onclick="toggleAuthMode()" style="color: var(--accent-color);">Sign Up karein</a>
+            </p>
+        </div>
+    </div>
+
+    <div id="app-screen" class="hidden">
+        
+        <div class="header">
+            <div class="brand-info">
+                <img id="app-logo-img" src="https://via.placeholder.com/40" class="brand-logo" alt="Logo">
+                <h3 id="app-name-text" style="margin: 0;">PIX ARMY</h3>
+            </div>
+            <div class="wallet-badge">
+                🪙 <span id="user-coins">0</span>
+                <button class="btn-deposit" onclick="switchTab('tab-wallet')">Deposit</button>
+            </div>
+        </div>
+
+        <div class="main-container">
+            
+            <div id="tab-dashboard" class="tab-page">
+                <h3>Available Matches</h3>
+                <div id="matches-list">Loading matches...</div>
+            </div>
+
+            <div id="tab-promo" class="tab-page hidden">
+                <div class="card" style="text-align: center;">
+                    <h3>🎁 Refer & Earn</h3>
+                    <p>Apne doston ko invite karein aur har signup par 100 Coins payein!</p>
+                    <input type="text" id="my-promo-code" readonly value="FETCHING..." style="text-align: center; font-weight: bold;">
+                    <button onclick="copyPromo()">Copy Code</button>
+                </div>
+            </div>
+
+            <div id="tab-wallet" class="tab-page hidden">
+                <div class="card">
+                    <h3>📥 Deposit Coins (Easypaisa)</h3>
+                    <p style="font-size: 13px; color: #aaa;">Send payment to Easypaisa and submit Trx ID below.</p>
+                    <input type="number" id="dep-amount" placeholder="Amount (PKR)">
+                    <input type="text" id="dep-trx" placeholder="Transaction ID (Trx ID)">
+                    <button class="btn-deposit" style="width: 100%; margin-top: 10px;" onclick="submitDeposit()">Submit Deposit</button>
+                </div>
+
+                <div class="card">
+                    <h3>📤 Withdraw Coins</h3>
+                    <select id="wit-method">
+                        <option value="Easypaisa">Easypaisa</option>
+                        <option value="Jazzcash">Jazzcash</option>
+                        <option value="SadaPay">SadaPay</option>
+                        <option value="NayaPay">NayaPay</option>
+                        <option value="Bank Account">Bank Account</option>
+                    </select>
+                    <input type="text" id="wit-account" placeholder="Account Number / IBAN">
+                    <input type="number" id="wit-amount" placeholder="Withdraw Amount">
+                    <button onclick="submitWithdraw()">Request Withdrawal</button>
+                </div>
+            </div>
+
+            <div id="tab-leaderboard" class="tab-page hidden">
+                <div class="card">
+                    <h3>🏆 Leaderboard</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Player</th>
+                                <th>Kills</th>
+                                <th>Points</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboard-data">
+                            <tr><td colspan="4">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="tab-support" class="tab-page hidden">
+                <div class="card" style="text-align: center;">
+                    <h3>💬 Support</h3>
+                    <p>Help ke liye WhatsApp support par contact karein.</p>
+                    <button style="background: #25D366;" onclick="openWhatsApp()">WhatsApp Support</button>
+                </div>
+            </div>
+
+            <div id="tab-settings" class="tab-page hidden">
+                <div class="card">
+                    <h3>⚙️ Profile</h3>
+                    <p><b>Name:</b> <span id="profile-name">N/A</span></p>
+                    <p><b>In Game Name:</b> <span id="profile-ign">N/A</span></p>
+                    <p><b>Free Fire UID:</b> <span id="profile-uid">N/A</span></p>
+                    <p><b>Phone:</b> <span id="profile-phone">N/A</span></p>
+                    <p><b>Email:</b> <span id="profile-email">N/A</span></p>
+                    <button onclick="handleLogout()" style="background: var(--accent-color);">Logout</button>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="bottom-nav">
+            <div class="nav-item" onclick="switchTab('tab-dashboard')">🎮 Matches</div>
+            <div class="nav-item" onclick="switchTab('tab-promo')">🎁 Invite</div>
+            <div class="nav-item" onclick="switchTab('tab-wallet')">💳 Wallet</div>
+            <div class="nav-item" onclick="switchTab('tab-leaderboard')">🏆 Ranks</div>
+            <div class="nav-item" onclick="switchTab('tab-support')">💬 Support</div>
+            <div class="nav-item" onclick="switchTab('tab-settings')">⚙️ Profile</div>
+        </div>
+
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBtHWqoJ3G7EW2OcGPfGoV5ehkfhtLgJiE",
+            authDomain: "pix-arrmy.firebaseapp.com",
+            databaseURL: "https://pix-arrmy-default-rtdb.firebaseio.com",
+            projectId: "pix-arrmy",
+            storageBucket: "pix-arrmy.firebasestorage.app",
+            messagingSenderId: "72398229122",
+            appId: "1:72398229122:web:15c0d24c33d184fce16e9b"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.database();
+
+        let isSignup = false;
+        let currentUserData = null;
+
+        function toggleAuthMode() {
+            isSignup = !isSignup;
+            document.getElementById('signup-fields').classList.toggle('hidden', !isSignup);
+            document.getElementById('auth-title').innerText = isSignup ? "PIX ARMY Sign Up" : "PIX ARMY Login";
+            document.getElementById('auth-btn').innerText = isSignup ? "Create Account" : "Login";
+            document.getElementById('auth-toggle-text').innerText = isSignup ? "Pehle se account hai?" : "Account nahi hai?";
+        }
+
+        function handleAuth() {
+            const email = document.getElementById('auth-email').value;
+            const pass = document.getElementById('auth-pass').value;
+
+            if (!email || !pass) return alert("Email aur password dono likhein!");
+
+            if (isSignup) {
+                auth.createUserWithEmailAndPassword(email, pass).then(res => {
+                    const uid = res.user.uid;
+                    const userData = {
+                        name: document.getElementById('reg-name').value || '',
+                        ign: document.getElementById('reg-ign').value || '',
+                        gameUid: document.getElementById('reg-uid').value || '',
+                        phone: document.getElementById('reg-phone').value || '',
+                        email: email,
+                        promoCode: document.getElementById('reg-promo').value || '',
+                        coins: 0,
+                        myPromo: 'PIX' + Math.floor(1000 + Math.random() * 9000)
+                    };
+                    db.ref('users/' + uid).set(userData).then(() => location.reload());
+                }).catch(err => alert(err.message));
+            } else {
+                auth.signInWithEmailAndPassword(email, pass).catch(err => alert(err.message));
+            }
+        }
+
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                document.getElementById('auth-screen').classList.add('hidden');
+                document.getElementById('app-screen').classList.remove('hidden');
+                loadUserData(user.uid);
+                loadMatches();
+                loadLeaderboard();
+                loadAppConfig();
+            } else {
+                document.getElementById('auth-screen').classList.remove('hidden');
+                document.getElementById('app-screen').classList.add('hidden');
+            }
+        });
+
+        // SAFE LOAD FUNCTION
+        function loadUserData(uid) {
+            db.ref('users/' + uid).on('value', snapshot => {
+                currentUserData = snapshot.val();
+                
+                if (!currentUserData) {
+                    document.getElementById('user-coins').innerText = '0';
+                    return;
+                }
+
+                if (currentUserData.isBlocked) {
+                    alert('Aap ka account suspend kar diya gaya hai!');
+                    auth.signOut();
+                    return;
+                }
+
+                document.getElementById('user-coins').innerText = currentUserData.coins || 0;
+                document.getElementById('my-promo-code').value = currentUserData.myPromo || 'N/A';
+                
+                document.getElementById('profile-name').innerText = currentUserData.name || 'N/A';
+                document.getElementById('profile-ign').innerText = currentUserData.ign || 'N/A';
+                document.getElementById('profile-uid').innerText = currentUserData.gameUid || 'N/A';
+                document.getElementById('profile-phone').innerText = currentUserData.phone || 'N/A';
+                document.getElementById('profile-email').innerText = currentUserData.email || 'N/A';
+            });
+        }
+
+        function loadAppConfig() {
+            db.ref('app_config').on('value', snapshot => {
+                const config = snapshot.val();
+                if (config) {
+                    if (config.appName) document.getElementById('app-name-text').innerText = config.appName;
+                    if (config.appLogo) document.getElementById('app-logo-img').src = config.appLogo;
+                }
+            });
+        }
+
+        function loadMatches() {
+            db.ref('tournaments').on('value', snapshot => {
+                const list = document.getElementById('matches-list');
+                list.innerHTML = '';
+                const data = snapshot.val();
+                if (!data) { list.innerHTML = '<p>Koi match available nahi hai.</p>'; return; }
+
+                Object.keys(data).forEach(key => {
+                    const match = data[key];
+                    list.innerHTML += `
+                        <div class="match-card">
+                            <img src="${match.logo || 'https://via.placeholder.com/400x140'}" class="match-banner">
+                            <div class="match-details">
+                                <h4>${match.title}</h4>
+                                <div class="match-grid">
+                                    <span><b>Map:</b> ${match.map || 'Bermuda'}</span>
+                                    <span><b>Type:</b> ${match.type || 'Solo'}</span>
+                                    <span><b>Entry Fee:</b> RS ${match.entryFee || 0}</span>
+                                    <span><b>Prize Pool:</b> RS ${match.prizePool || 0}</span>
+                                </div>
+                                <button onclick="joinMatch('${key}', ${match.entryFee || 0})">Join Match</button>
+                            </div>
+                        </div>
+                    `;
+                });
+            });
+        }
+
+        function joinMatch(matchId, fee) {
+            const coins = (currentUserData && currentUserData.coins) ? currentUserData.coins : 0;
+            if (coins < fee) {
+                alert('Coins kam hain! Pehle deposit karein.');
+                switchTab('tab-wallet');
+                return;
+            }
+            alert('Match register ho gaya!');
+        }
+
+        function submitDeposit() {
+            const amount = document.getElementById('dep-amount').value;
+            const trx = document.getElementById('dep-trx').value;
+            if (!amount || !trx) return alert('Tamam details daalein!');
+
+            db.ref('payments').push().set({
+                userId: auth.currentUser.uid,
+                userEmail: (currentUserData && currentUserData.email) ? currentUserData.email : auth.currentUser.email,
+                amount: amount,
+                trxId: trx,
+                status: 'PENDING',
+                createdAt: Date.now()
+            }).then(() => {
+                alert('Deposit request bhej di gayi hai!');
+                document.getElementById('dep-amount').value = '';
+                document.getElementById('dep-trx').value = '';
+            });
+        }
+
+        function submitWithdraw() {
+            const amount = document.getElementById('wit-amount').value;
+            const account = document.getElementById('wit-account').value;
+            const method = document.getElementById('wit-method').value;
+
+            const coins = (currentUserData && currentUserData.coins) ? currentUserData.coins : 0;
+            if (!amount || !account) return alert('Details pur karein!');
+            if (coins < amount) return alert('Balance kam hai!');
+
+            db.ref('withdrawals').push().set({
+                userId: auth.currentUser.uid,
+                amount: amount,
+                account: account,
+                method: method,
+                status: 'PENDING'
+            }).then(() => alert('Withdraw request submit ho gayi!'));
+        }
+
+        function loadLeaderboard() {
+            db.ref('leaderboard').on('value', snapshot => {
+                const tbody = document.getElementById('leaderboard-data');
+                tbody.innerHTML = '';
+                const data = snapshot.val();
+                if(!data) { tbody.innerHTML = '<tr><td colspan="4">No data</td></tr>'; return; }
+
+                let rank = 1;
+                Object.keys(data).forEach(key => {
+                    const row = data[key];
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>#${rank++}</td>
+                            <td>${row.player}</td>
+                            <td>${row.kills || 0}</td>
+                            <td>${row.points || 0}</td>
+                        </tr>
+                    `;
+                });
+            });
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-page').forEach(page => page.classList.add('hidden'));
+            document.getElementById(tabId).classList.remove('hidden');
+        }
+
+        function copyPromo() {
+            const code = document.getElementById('my-promo-code');
+            code.select();
+            document.execCommand('copy');
+            alert('Code Copied!');
+        }
+
+        function openWhatsApp() {
+            db.ref('app_config/supportLink').once('value').then(snap => {
+                const link = snap.val() || 'https://wa.me/';
+                window.open(link, '_blank');
+            });
+        }
+
+        function handleLogout() {
+            auth.signOut();
+        }
+    </script>
+</body>
+</html>
